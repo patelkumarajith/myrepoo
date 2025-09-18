@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>130-Day Full Stack Roadmap Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* A little custom CSS for checked state styling and transitions */
+        .task-item input:checked + label {
+            text-decoration: line-through;
+            color: #9ca3af; /* Tailwind gray-400 */
+        }
+        .task-item input:checked + label a {
+            color: #9ca3af; /* Tailwind gray-400 */
+        }
+        .task-item input:checked + label::after {
+            content: '';
+            display: inline-block;
+            width: 0.9em;
+            height: 0.9em;
+            margin-left: 0.3rem;
+            vertical-align: -0.1em;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%239ca3af'%3E%3Cpath fill-rule='evenodd' d='M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z' clip-rule='evenodd' /%3E%3C/svg%3E");
+            background-size: contain;
+            background-repeat: no-repeat;
+        }
+        .task-item label, .task-item label a {
+            transition: color 0.2s ease-in-out;
+        }
+        .day-card {
+             transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .day-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        /* Styles for the accordion */
+        .phase-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s cubic-bezier(0, 1, 0, 1);
+        }
+        .phase-section.open .phase-content {
+            max-height: 10000px; /* Large enough to not clip content */
+            transition: max-height 1s ease-in-out;
+        }
+        .phase-header .arrow {
+            transition: transform 0.3s ease-in-out;
+        }
+        .phase-section.open .phase-header .arrow {
+            transform: rotate(90deg);
+        }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans">
+    <div id="app">
+        <header class="text-center py-8 bg-white dark:bg-gray-800 shadow-md">
+            <h1 class="text-4xl font-bold text-blue-600 dark:text-blue-400">130-Day Full Stack Roadmap</h1>
+            <p class="text-lg text-gray-600 dark:text-gray-400 mt-2">Track your progress from Zero to Hero. Your progress is saved automatically!</p>
+        
+            <div class="w-full max-w-2xl mx-auto mt-6 px-4">
+                <div id="progress-text" class="text-sm font-medium text-center text-gray-700 dark:text-gray-300 mb-1">Calculating...</div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <div class="container mx-auto p-4 flex justify-center items-center space-x-2">
+            <input type="number" id="day-input" min="1" max="130" placeholder="Enter Day #" aria-label="Day number to complete" class="px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+            <button id="complete-day-btn" class="px-4 py-2 bg-blue-600 text-white font-semibold rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                Mark Day Complete
+            </button>
+        </div>
+
+        <main id="roadmap-container" class="container mx-auto p-4 md:p-8 space-y-8">
+            <!-- Phase sections will be dynamically inserted here -->
+        </main>
+
+        <footer class="text-center py-6 text-gray-500 dark:text-gray-400">
+            <p>Happy Coding!</p>
+        </footer>
+    </div>
+
+    <script>
+        const roadmapData = [
+            // Phase 1
+            { day: 1, phase: 1, fs_task: 'Install JDK + IntelliJ, "Hello World"', fs_link: 'https://www.jetbrains.com/help/idea/your-first-java-application.html', lc_task: 'Two Sum', lc_link: 'https://leetcode.com/problems/two-sum/', concept_text: 'Understanding Hash Maps', concept_link: 'https://www.freecodecamp.org/news/how-to-solve-the-two-sum-problem-in-java-or-any-other-language/' },
+            { day: 2, phase: 1, fs_task: 'Variables, Data Types, Operators', fs_link: 'https://www.geeksforgeeks.org/data-types-in-java/', lc_task: 'Best Time to Buy and Sell Stock', lc_link: 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', concept_text: "Kadane's Algorithm", concept_link: 'https://www.geeksforgeeks.org/largest-sum-contiguous-subarray/' },
+            { day: 3, phase: 1, fs_task: 'Loops (for, while, do-while)', fs_link: 'https://www.w3schools.com/java/java_while_loop.asp', lc_task: 'Valid Anagram', lc_link: 'https://leetcode.com/problems/valid-anagram/', concept_text: 'Frequency Counting', concept_link: 'https://www.baeldung.com/java-strings-anagrams' },
+            { day: 4, phase: 1, fs_task: 'Conditionals (if-else, switch)', fs_link: 'https://www.baeldung.com/java-switch', lc_task: 'Valid Parentheses', lc_link: 'https://leetcode.com/problems/valid-parentheses/', concept_text: 'Stack Data Structure', concept_link: 'https://www.geeksforgeeks.org/check-for-balanced-parentheses-in-an-expression/' },
+            { day: 5, phase: 1, fs_task: 'Methods & Scope', fs_link: 'https://www.geeksforgeeks.org/java-methods/', lc_task: 'Merge Sorted Array', lc_link: 'https://leetcode.com/problems/merge-sorted-array/', concept_text: 'Two Pointers', concept_link: 'https://www.geeksforgeeks.org/two-pointers-technique/' },
+            { day: 6, phase: 1, fs_task: 'Arrays Basics', fs_link: 'https://www.programiz.com/java-programming/arrays', lc_task: 'Longest Common Prefix', lc_link: 'https://leetcode.com/problems/longest-common-prefix/', concept_text: 'String Manipulation', concept_link: 'https://www.baeldung.com/java-string-operations' },
+            { day: 7, phase: 1, fs_task: 'Strings Basics', fs_link: 'https://www.baeldung.com/java-string', lc_task: 'Revise previous 6 problems' },
+            { day: 8, phase: 1, fs_task: 'Classes & Objects', fs_link: 'https://www.w3schools.com/java/java_classes.asp', lc_task: 'Contains Duplicate', lc_link: 'https://leetcode.com/problems/contains-duplicate/', concept_text: 'Using HashSets', concept_link: 'https://www.geeksforgeeks.org/set-in-java/' },
+            { day: 9, phase: 1, fs_task: 'Constructors', fs_link: 'https://www.geeksforgeeks.org/constructors-in-java/', lc_task: 'Intersection of Two Arrays II', lc_link: 'https://leetcode.com/problems/intersection-of-two-arrays-ii/', concept_text: 'HashMap Intersection', concept_link: 'https://www.baeldung.com/java-intersection-two-arrays' },
+            { day: 10, phase: 1, fs_task: 'Inheritance', fs_link: 'https://www.programiz.com/java-programming/inheritance', lc_task: 'Majority Element', lc_link: 'https://leetcode.com/problems/majority-element/', concept_text: 'Boyer-Moore Voting Algorithm', concept_link: 'https://www.geeksforgeeks.org/boyer-moore-majority-voting-algorithm/' },
+            { day: 11, phase: 1, fs_task: 'Polymorphism', fs_link: 'https://www.baeldung.com/java-polymorphism', lc_task: 'Move Zeroes', lc_link: 'https://leetcode.com/problems/move-zeroes/', concept_text: 'Two Pointers', concept_link: 'https://www.educative.io/answers/the-two-pointer-technique' },
+            { day: 12, phase: 1, fs_task: 'Abstraction', fs_link: 'https://www.geeksforgeeks.org/abstraction-in-java-2/', lc_task: 'Rotate Array', lc_link: 'https://leetcode.com/problems/rotate-array/', concept_text: 'Array Rotations', concept_link: 'https://www.geeksforgeeks.org/array-rotation/' },
+            { day: 13, phase: 1, fs_task: 'Encapsulation', fs_link: 'https://www.w3schools.com/java/java_encapsulation.asp', lc_task: 'Pascal’s Triangle', lc_link: 'https://leetcode.com/problems/pascals-triangle/', concept_text: 'Dynamic Programming', concept_link: 'https://www.geeksforgeeks.org/pascals-triangle/' },
+            { day: 14, phase: 1, fs_task: 'OOP Mini Project (Student System)', fs_link: 'https://www.youtube.com/watch?v=I1Kan6h_DeQ', lc_task: 'Revise 5 LC problems' },
+            { day: 15, phase: 1, fs_task: 'Exception Handling', fs_link: 'https://www.baeldung.com/java-exceptions', lc_task: 'Single Number', lc_link: 'https://leetcode.com/problems/single-number/', concept_text: 'Bit Manipulation (XOR)', concept_link: 'https://www.geeksforgeeks.org/find-the-element-that-appears-once-in-an-array-where-every-other-element-appears-twice/' },
+            { day: 16, phase: 1, fs_task: 'Try-Catch-Finally', fs_link: 'https://www.geeksforgeeks.org/exceptions-in-java/', lc_task: 'Valid Palindrome', lc_link: 'https://leetcode.com/problems/valid-palindrome/', concept_text: 'Two Pointers', concept_link: 'https://www.geeksforgeeks.org/program-to-check-if-a-string-is-palindrome-or-not/' },
+            { day: 17, phase: 1, fs_task: 'Custom Exceptions', fs_link: 'https://www.baeldung.com/java-custom-exceptions', lc_task: 'Implement strStr()', lc_link: 'https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/', concept_text: 'KMP Algorithm', concept_link: 'https://www.geeksforgeeks.org/kmp-algorithm-for-pattern-searching/' },
+            { day: 18, phase: 1, fs_task: 'Collections: List', fs_link: 'https://www.baeldung.com/java-arraylist', lc_task: 'Reverse String', lc_link: 'https://leetcode.com/problems/reverse-string/', concept_text: 'Two Pointers Reversing', concept_link: 'https://www.geeksforgeeks.org/write-a-program-to-reverse-an-array-or-string/' },
+            { day: 19, phase: 1, fs_task: 'Collections: Set', fs_link: 'https://www.baeldung.com/java-set', lc_task: 'First Unique Character', lc_link: 'https://leetcode.com/problems/first-unique-character-in-a-string/', concept_text: 'HashMap Counts', concept_link: 'https://www.geeksforgeeks.org/given-a-string-find-its-first-non-repeating-character/' },
+            { day: 20, phase: 1, fs_task: 'Collections: Map', fs_link: 'https://www.baeldung.com/java-map', lc_task: 'Ransom Note', lc_link: 'https://leetcode.com/problems/ransom-note/', concept_text: 'Frequency Counting', concept_link: 'https://www.geeksforgeeks.org/check-whether-two-strings-are-anagram-of-each-other/' },
+            { day: 21, phase: 1, fs_task: 'Queue + Deque', fs_link: 'https://www.geeksforgeeks.org/queue-interface-java/', lc_task: 'Isomorphic Strings', lc_link: 'https://leetcode.com/problems/isomorphic-strings/', concept_text: 'Character Mapping', concept_link: 'https://www.geeksforgeeks.org/check-if-two-given-strings-are-isomorphic-to-each-other/' },
+            { day: 22, phase: 1, fs_task: 'Collections Mini Project', fs_link: '#', lc_task: 'Revise Arrays + Strings problems' },
+            { day: 23, phase: 1, fs_task: 'File Handling (read/write)', fs_link: 'https://www.baeldung.com/java-read-write-file', lc_task: 'Valid Sudoku', lc_link: 'https://leetcode.com/problems/valid-sudoku/', concept_text: 'Using HashSets', concept_link: 'https://www.geeksforgeeks.org/check-if-given-sudoku-solution-is-valid-or-not/' },
+            { day: 24, phase: 1, fs_task: 'BufferedReader, Scanner', fs_link: 'https://www.geeksforgeeks.org/difference-between-scanner-and-bufferreader-class-in-java/', lc_task: 'Group Anagrams', lc_link: 'https://leetcode.com/problems/group-anagrams/', concept_text: 'Categorizing by Sorting', concept_link: 'https://www.geeksforgeeks.org/given-a-sequence-of-words-print-all-anagrams-together/' },
+            { day: 25, phase: 1, fs_task: 'Java 8 Streams', fs_link: 'https://www.baeldung.com/java-8-streams-introduction', lc_task: 'Top K Frequent Elements', lc_link: 'https://leetcode.com/problems/top-k-frequent-elements/', concept_text: 'PriorityQueue/Heap', concept_link: 'https://www.geeksforgeeks.org/priority-queue-class-in-java/' },
+            { day: 26, phase: 1, fs_task: 'Lambda Expressions', fs_link: 'https://www.baeldung.com/java-8-lambda-expressions-tips', lc_task: 'Intersection of Two Arrays', lc_link: 'https://leetcode.com/problems/intersection-of-two-arrays/', concept_text: 'HashSet Intersection', concept_link: 'https://www.geeksforgeeks.org/find-intersection-of-two-unsorted-arrays/' },
+            { day: 27, phase: 1, fs_task: 'Generics', fs_link: 'https://www.geeksforgeeks.org/generics-in-java/', lc_task: 'Kth Largest Element', lc_link: 'https://leetcode.com/problems/kth-largest-element-in-an-array/', concept_text: 'Quickselect/Min-Heap', concept_link: 'https://www.geeksforgeeks.org/kth-smallest-largest-element-in-unsorted-array/' },
+            { day: 28, phase: 1, fs_task: 'Multithreading (Intro)', fs_link: 'https://www.baeldung.com/java-threads', lc_task: 'Find Peak Element', lc_link: 'https://leetcode.com/problems/find-peak-element/', concept_text: 'Modified Binary Search', concept_link: 'https://www.geeksforgeeks.org/find-a-peak-element-in-a-given-array/' },
+            { day: 29, phase: 1, fs_task: 'Thread Class + Runnable', fs_link: 'https://www.geeksforgeeks.org/runnable-vs-thread-in-java/', lc_task: 'Contains Duplicate II', lc_link: 'https://leetcode.com/problems/contains-duplicate-ii/', concept_text: 'HashMap with Index Check', concept_link: 'https://www.geeksforgeeks.org/find-duplicates-in-a-given-array/' },
+            { day: 30, phase: 1, fs_task: 'Java Revision + Mini Project', fs_link: '#', lc_task: 'Revise 10 LC problems' },
+            // Phase 2
+            { day: 31, phase: 2, fs_task: 'SQL Basics (CREATE, SELECT)', fs_link: 'https://sqlbolt.com/lesson/select_queries_introduction', lc_task: 'Binary Search', lc_link: 'https://leetcode.com/problems/binary-search/', concept_text: 'Binary Search Algorithm', concept_link: 'https://www.geeksforgeeks.org/binary-search/' },
+            { day: 32, phase: 2, fs_task: 'Joins', fs_link: 'https://www.w3schools.com/sql/sql_join.asp', lc_task: 'Search Insert Position', lc_link: 'https://leetcode.com/problems/search-insert-position/', concept_text: 'Binary Search App.', concept_link: 'https://www.geeksforgeeks.org/search-insert-position-of-k-in-a-sorted-array/' },
+            { day: 33, phase: 2, fs_task: 'Aggregate Functions', fs_link: 'https://www.geeksforgeeks.org/sql-aggregate-functions/', lc_task: 'First Bad Version', lc_link: 'https://leetcode.com/problems/first-bad-version/', concept_text: 'Binary Search', concept_link: 'https://www.geeksforgeeks.org/first-bad-version/' },
+            { day: 34, phase: 2, fs_task: 'Constraints (PK, FK)', fs_link: 'https://www.w3schools.com/sql/sql_constraints.asp', lc_task: 'Squares of Sorted Array', lc_link: 'https://leetcode.com/problems/squares-of-a-sorted-array/', concept_text: 'Two Pointers', concept_link: 'https://www.geeksforgeeks.org/sort-an-array-of-0s-1s-and-2s/' },
+            { day: 35, phase: 2, fs_task: 'Indexes + Views', fs_link: 'https://www.tutorialspoint.com/sql/sql-indexes.htm', lc_task: 'Middle of Linked List', lc_link: 'https://leetcode.com/problems/middle-of-the-linked-list/', concept_text: 'Fast/Slow Pointers', concept_link: 'https://www.geeksforgeeks.org/write-a-c-function-to-print-the-middle-of-the-linked-list/' },
+            { day: 36, phase: 2, fs_task: 'JDBC Setup', fs_link: 'https://www.baeldung.com/java-jdbc', lc_task: 'Reverse Linked List', lc_link: 'https://leetcode.com/problems/reverse-linked-list/', concept_text: 'Iterative/Recursive Reversal', concept_link: 'https://www.geeksforgeeks.org/reverse-a-linked-list/' },
+            { day: 37, phase: 2, fs_task: 'JDBC CRUD Example', fs_link: 'https://www.geeksforgeeks.org/jdbc-crud-create-read-update-delete-operations-in-java/', lc_task: 'Linked List Cycle', lc_link: 'https://leetcode.com/problems/linked-list-cycle/', concept_text: 'Floyd\'s Cycle-Finding', concept_link: 'https://www.geeksforgeeks.org/floyds-cycle-finding-algorithm/' },
+            { day: 38, phase: 2, fs_task: 'Prepared Statements', fs_link: 'https://www.baeldung.com/java-preparedstatement', lc_task: 'Remove Nth Node', lc_link: 'https://leetcode.com/problems/remove-nth-node-from-end-of-list/', concept_text: 'Two Pointers with Gap', concept_link: 'https://www.geeksforgeeks.org/remove-nth-node-from-end-of-the-linked-list/' },
+            { day: 39, phase: 2, fs_task: 'ResultSet + MetaData', fs_link: 'https://www.geeksforgeeks.org/resultset-in-java-jdbc/', lc_task: 'Merge Two Sorted Lists', lc_link: 'https://leetcode.com/problems/merge-two-sorted-lists/', concept_text: 'Merge Logic', concept_link: 'https://www.geeksforgeeks.org/merge-two-sorted-linked-lists/' },
+            { day: 40, phase: 2, fs_task: 'JDBC Mini Project Setup', fs_link: '#', lc_task: 'Revise SQL Queries' },
+            { day: 41, phase: 2, fs_task: 'Student DB CRUD App', fs_link: 'https://www.youtube.com/watch?v=e8g9eNnFpH8', lc_task: '1-2 Linked List problems daily' },
+            { day: 42, phase: 2, fs_task: 'Student DB CRUD App', fs_link: 'https://www.youtube.com/watch?v=e8g9eNnFpH8', lc_task: '1-2 Linked List problems daily' },
+            { day: 43, phase: 2, fs_task: 'Student DB CRUD App', fs_link: 'https://www.youtube.com/watch?v=e8g9eNnFpH8', lc_task: '1-2 Linked List problems daily' },
+            { day: 44, phase: 2, fs_task: 'Student DB CRUD App', fs_link: 'https://www.youtube.com/watch?v=e8g9eNnFpH8', lc_task: '1-2 Linked List problems daily' },
+            { day: 45, phase: 2, fs_task: 'Student DB CRUD App', fs_link: 'https://www.youtube.com/watch?v=e8g9eNnFpH8', lc_task: '1-2 Linked List problems daily' },
+            { day: 46, phase: 2, fs_task: 'SQL + JDBC Revision', fs_link: '#', lc_task: 'Implement Queue using Stacks', lc_link: 'https://leetcode.com/problems/implement-queue-using-stacks/', concept_text: 'Two Stacks', concept_link: 'https://www.geeksforgeeks.org/queue-using-stacks/' },
+            { day: 47, phase: 2, fs_task: 'Advanced JDBC + Transactions', fs_link: 'https://www.baeldung.com/java-jdbc-transaction-management', lc_task: 'Stack/Queue Problems' },
+            { day: 48, phase: 2, fs_task: 'Advanced JDBC + Transactions', fs_link: 'https://www.baeldung.com/java-jdbc-transaction-management', lc_task: 'Stack/Queue Problems' },
+            { day: 49, phase: 2, fs_task: 'Advanced JDBC + Transactions', fs_link: 'https://www.baeldung.com/java-jdbc-transaction-management', lc_task: 'Stack/Queue Problems' },
+            { day: 50, phase: 2, fs_task: 'Advanced JDBC + Transactions', fs_link: 'https://www.baeldung.com/java-jdbc-transaction-management', lc_task: 'Stack/Queue Problems' },
+            { day: 51, phase: 2, fs_task: 'Recursion Practice (Java)', fs_link: 'https://www.geeksforgeeks.org/recursion-in-java/', lc_task: 'LC Recursion Problems' },
+            { day: 52, phase: 2, fs_task: 'Recursion Practice (Java)', fs_link: 'https://www.geeksforgeeks.org/recursion-in-java/', lc_task: 'LC Recursion Problems' },
+            { day: 53, phase: 2, fs_task: 'Recursion Practice (Java)', fs_link: 'https://www.geeksforgeeks.org/recursion-in-java/', lc_task: 'LC Recursion Problems' },
+            { day: 54, phase: 2, fs_task: 'Recursion Practice (Java)', fs_link: 'https://www.geeksforgeeks.org/recursion-in-java/', lc_task: 'LC Recursion Problems' },
+            { day: 55, phase: 2, fs_task: 'Recursion Practice (Java)', fs_link: 'https://www.geeksforgeeks.org/recursion-in-java/', lc_task: 'LC Recursion Problems' },
+            { day: 56, phase: 2, fs_task: 'Project: Student DB + JDBC', fs_link: '#', lc_task: 'Revise 15 LC problems' },
+            { day: 57, phase: 2, fs_task: 'Project: Student DB + JDBC', fs_link: '#', lc_task: 'Revise 15 LC problems' },
+            { day: 58, phase: 2, fs_task: 'Project: Student DB + JDBC', fs_link: '#', lc_task: 'Revise 15 LC problems' },
+            { day: 59, phase: 2, fs_task: 'Project: Student DB + JDBC', fs_link: '#', lc_task: 'Revise 15 LC problems' },
+            { day: 60, phase: 2, fs_task: 'Project: Student DB + JDBC', fs_link: '#', lc_task: 'Revise 15 LC problems' },
+            // Phase 3
+            { day: 61, phase: 3, fs_task: 'Spring Boot Setup', fs_link: 'https://spring.io/guides/gs/spring-boot/', lc_task: 'Max Depth of Binary Tree', lc_link: 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', concept_text: 'Tree Traversal (DFS)', concept_link: 'https://www.geeksforgeeks.org/write-a-c-program-to-find-the-maximum-depth-or-height-of-a-tree/' },
+            { day: 62, phase: 3, fs_task: 'REST Controller', fs_link: 'https://www.baeldung.com/spring-request-response-body', lc_task: 'Invert Binary Tree', lc_link: 'https://leetcode.com/problems/invert-binary-tree/', concept_text: 'Recursive Tree Manipulation', concept_link: 'https://www.geeksforgeeks.org/write-an-efficient-c-function-to-invert-a-binary-tree/' },
+            { day: 63, phase: 3, fs_task: 'Services + Repository', fs_link: 'https://www.baeldung.com/spring-component-repository-service', lc_task: 'Symmetric Tree', lc_link: 'https://leetcode.com/problems/symmetric-tree/', concept_text: 'Recursive Comparison', concept_link: 'https://www.geeksforgeeks.org/symmetric-tree-tree-which-is-mirror-image-of-itself/' },
+            { day: 64, phase: 3, fs_task: 'JPA + Hibernate', fs_link: 'https://www.baeldung.com/spring-data-jpa-tutorial', lc_task: 'Diameter of Binary Tree', lc_link: 'https://leetcode.com/problems/diameter-of-binary-tree/', concept_text: 'DFS with result propagation', concept_link: 'https://www.geeksforgeeks.org/diameter-of-a-binary-tree/' },
+            { day: 65, phase: 3, fs_task: 'CRUD REST API', fs_link: 'https://www.youtube.com/watch?v=9SGDpanrc8U', lc_task: 'Balanced Binary Tree', lc_link: 'https://leetcode.com/problems/balanced-binary-tree/', concept_text: 'Checking Subtree Heights', concept_link: 'https://www.geeksforgeeks.org/how-to-determine-if-a-binary-tree-is-balanced/' },
+            { day: 66, phase: 3, fs_task: 'Exception Handling in Spring', fs_link: 'https://www.baeldung.com/exception-handling-for-rest-with-spring', lc_task: 'Path Sum', lc_link: 'https://leetcode.com/problems/path-sum/', concept_text: 'Recursive traversal', concept_link: 'https://www.geeksforgeeks.org/root-to-leaf-path-sum-equal-to-a-given-number/' },
+            { day: 67, phase: 3, fs_task: 'Spring Security Basics', fs_link: 'https://www.baeldung.com/spring-security-login', lc_task: 'Graph BFS Problem', lc_link: '#', concept_text: 'BFS Algorithm', concept_link: 'https://www.geeksforgeeks.org/breadth-first-search-or-bfs-for-a-graph/' },
+            { day: 68, phase: 3, fs_task: 'JWT Authentication', fs_link: 'https://www.baeldung.com/spring-security-oauth-jwt', lc_task: 'Graph DFS Problem', lc_link: '#', concept_text: 'DFS Algorithm', concept_link: 'https://www.geeksforgeeks.org/depth-first-search-or-dfs-for-a-graph/' },
+            { day: 69, phase: 3, fs_task: 'Project: Employee Mgmt', fs_link: 'https://www.youtube.com/watch?v=lA22g_pX1g4', lc_task: '1 Tree/Graph problem daily' },
+            { day: 70, phase: 3, fs_task: 'Project: Employee Mgmt', fs_link: 'https://www.youtube.com/watch?v=lA22g_pX1g4', lc_task: '1 Tree/Graph problem daily' },
+            { day: 71, phase: 3, fs_task: 'Project: Employee Mgmt', fs_link: 'https://www.youtube.com/watch?v=lA22g_pX1g4', lc_task: '1 Tree/Graph problem daily' },
+            { day: 72, phase: 3, fs_task: 'Project: Employee Mgmt', fs_link: 'https://www.youtube.com/watch?v=lA22g_pX1g4', lc_task: '1 Tree/Graph problem daily' },
+            { day: 73, phase: 3, fs_task: 'Project: Employee Mgmt', fs_link: 'https://www.youtube.com/watch?v=lA22g_pX1g4', lc_task: '1 Tree/Graph problem daily' },
+            { day: 74, phase: 3, fs_task: 'Project: Employee Mgmt', fs_link: 'https://www.youtube.com/watch?v=lA22g_pX1g4', lc_task: '1 Tree/Graph problem daily' },
+            { day: 75, phase: 3, fs_task: 'Project: Employee Mgmt', fs_link: 'https://www.youtube.com/watch?v=lA22g_pX1g4', lc_task: '1 Tree/Graph problem daily' },
+            { day: 76, phase: 3, fs_task: 'REST API + JWT Integration', fs_link: '#', lc_task: 'Course Schedule', lc_link: 'https://leetcode.com/problems/course-schedule/', concept_text: 'Topological Sort', concept_link: 'https://www.geeksforgeeks.org/topological-sorting-indegree-based-solution/' },
+            { day: 77, phase: 3, fs_task: 'Add Features (Search, Filters)', fs_link: 'https://www.baeldung.com/spring-data-jpa-pagination-sorting', lc_task: 'Graph Problems' },
+            { day: 78, phase: 3, fs_task: 'Add Features (Search, Filters)', fs_link: 'https://www.baeldung.com/spring-data-jpa-pagination-sorting', lc_task: 'Graph Problems' },
+            { day: 79, phase: 3, fs_task: 'Add Features (Search, Filters)', fs_link: 'https://www.baeldung.com/spring-data-jpa-pagination-sorting', lc_task: 'Graph Problems' },
+            { day: 80, phase: 3, fs_task: 'Add Features (Search, Filters)', fs_link: 'https://www.baeldung.com/spring-data-jpa-pagination-sorting', lc_task: 'Graph Problems' },
+            { day: 81, phase: 3, fs_task: 'Add Features (Search, Filters)', fs_link: 'https://www.baeldung.com/spring-data-jpa-pagination-sorting', lc_task: 'Graph Problems' },
+            { day: 82, phase: 3, fs_task: 'Add Features (Search, Filters)', fs_link: 'https://www.baeldung.com/spring-data-jpa-pagination-sorting', lc_task: 'Graph Problems' },
+            { day: 83, phase: 3, fs_task: 'Add Features (Search, Filters)', fs_link: 'https://www.baeldung.com/spring-data-jpa-pagination-sorting', lc_task: 'Graph Problems' },
+            { day: 84, phase: 3, fs_task: 'Add Features (Search, Filters)', fs_link: 'https://www.baeldung.com/spring-data-jpa-pagination-sorting', lc_task: 'Graph Problems' },
+            { day: 85, phase: 3, fs_task: 'Add Features (Search, Filters)', fs_link: 'https://www.baeldung.com/spring-data-jpa-pagination-sorting', lc_task: 'Graph Problems' },
+            { day: 86, phase: 3, fs_task: 'Finish Employee Mgmt System', fs_link: '#', lc_task: 'Revise 20 LC problems' },
+            { day: 87, phase: 3, fs_task: 'Finish Employee Mgmt System', fs_link: '#', lc_task: 'Revise 20 LC problems' },
+            { day: 88, phase: 3, fs_task: 'Finish Employee Mgmt System', fs_link: '#', lc_task: 'Revise 20 LC problems' },
+            { day: 89, phase: 3, fs_task: 'Finish Employee Mgmt System', fs_link: '#', lc_task: 'Revise 20 LC problems' },
+            { day: 90, phase: 3, fs_task: 'Finish Employee Mgmt System', fs_link: '#', lc_task: 'Revise 20 LC problems' },
+            // Phase 4
+            { day: 91, phase: 4, fs_task: 'HTML + CSS Basics', fs_link: 'https://www.freecodecamp.org/learn/2022/responsive-web-design/', lc_task: 'Climbing Stairs', lc_link: 'https://leetcode.com/problems/climbing-stairs/', concept_text: 'Intro to DP', concept_link: 'https://www.geeksforgeeks.org/program-for-nth-fibonacci-number/' },
+            { day: 92, phase: 4, fs_task: 'JavaScript Basics', fs_link: 'https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/JavaScript_basics', lc_task: 'House Robber', lc_link: 'https://leetcode.com/problems/house-robber/', concept_text: '1D DP', concept_link: 'https://www.geeksforgeeks.org/maximum-sum-such-that-no-two-elements-are-adjacent/' },
+            { day: 93, phase: 4, fs_task: 'React Setup + Components', fs_link: 'https://react.dev/learn', lc_task: 'Min Cost Climbing Stairs', lc_link: 'https://leetcode.com/problems/min-cost-climbing-stairs/', concept_text: 'DP with Cost', concept_link: 'https://www.geeksforgeeks.org/minimum-cost-to-reach-the-top-of-the-floor-by-climbing-stairs/' },
+            { day: 94, phase: 4, fs_task: 'Props + State', fs_link: 'https://react.dev/learn/sharing-state-between-components', lc_task: 'Coin Change', lc_link: 'https://leetcode.com/problems/coin-change/', concept_text: 'Unbounded Knapsack DP', concept_link: 'https://www.geeksforgeeks.org/coin-change-dp-7/' },
+            { day: 95, phase: 4, fs_task: 'useEffect + Fetch API', fs_link: 'https://react.dev/learn/synchronizing-with-effects', lc_task: 'Longest Increasing Subsequence', lc_link: 'https://leetcode.com/problems/longest-increasing-subsequence/', concept_text: 'N^2 and N*logN DP', concept_link: 'https://www.geeksforgeeks.org/longest-increasing-subsequence-dp-3/' },
+            { day: 96, phase: 4, fs_task: 'React Router', fs_link: 'https://reactrouter.com/en/main/start/tutorial', lc_task: 'Unique Paths', lc_link: 'https://leetcode.com/problems/unique-paths/', concept_text: 'Grid DP', concept_link: 'https://www.geeksforgeeks.org/count-all-possible-paths-from-top-left-to-bottom-right-of-a-mxn-matrix/' },
+            { day: 97, phase: 4, fs_task: 'Axios + Spring Boot API', fs_link: 'https://www.freecodecamp.org/news/how-to-use-axios-with-react/', lc_task: 'Partition Equal Subset Sum', lc_link: 'https://leetcode.com/problems/partition-equal-subset-sum/', concept_text: '0/1 Knapsack DP', concept_link: 'https://www.geeksforgeeks.org/partition-problem-dp-18/' },
+            { day: 98, phase: 4, fs_task: 'React CRUD App (Frontend)', fs_link: 'https://www.youtube.com/watch?v=62B-4JLa_pY', lc_task: '1-2 DP problems daily' },
+            { day: 99, phase: 4, fs_task: 'React CRUD App (Frontend)', fs_link: 'https://www.youtube.com/watch?v=62B-4JLa_pY', lc_task: '1-2 DP problems daily' },
+            { day: 100, phase: 4, fs_task: 'React CRUD App (Frontend)', fs_link: 'https://www.youtube.com/watch?v=62B-4JLa_pY', lc_task: '1-2 DP problems daily' },
+            { day: 101, phase: 4, fs_task: 'React CRUD App (Frontend)', fs_link: 'https://www.youtube.com/watch?v=62B-4JLa_pY', lc_task: '1-2 DP problems daily' },
+            { day: 102, phase: 4, fs_task: 'React CRUD App (Frontend)', fs_link: 'https://www.youtube.com/watch?v=62B-4JLa_pY', lc_task: '1-2 DP problems daily' },
+            { day: 103, phase: 4, fs_task: 'React CRUD App (Frontend)', fs_link: 'https://www.youtube.com/watch?v=62B-4JLa_pY', lc_task: '1-2 DP problems daily' },
+            { day: 104, phase: 4, fs_task: 'React CRUD App (Frontend)', fs_link: 'https://www.youtube.com/watch?v=62B-4JLa_pY', lc_task: '1-2 DP problems daily' },
+            { day: 105, phase: 4, fs_task: 'React CRUD App (Frontend)', fs_link: 'https://www.youtube.com/watch?v=62B-4JLa_pY', lc_task: '1-2 DP problems daily' },
+            { day: 106, phase: 4, fs_task: 'E-commerce Frontend Project', fs_link: 'https://www.youtube.com/watch?v=AN3t-Oly9L4', lc_task: 'Mix of Arrays + DP problems' },
+            { day: 107, phase: 4, fs_task: 'E-commerce Frontend Project', fs_link: 'https://www.youtube.com/watch?v=AN3t-Oly9L4', lc_task: 'Mix of Arrays + DP problems' },
+            { day: 108, phase: 4, fs_task: 'E-commerce Frontend Project', fs_link: 'https://www.youtube.com/watch?v=AN3t-Oly9L4', lc_task: 'Mix of Arrays + DP problems' },
+            { day: 109, phase: 4, fs_task: 'E-commerce Frontend Project', fs_link: 'https://www.youtube.com/watch?v=AN3t-Oly9L4', lc_task: 'Mix of Arrays + DP problems' },
+            { day: 110, phase: 4, fs_task: 'E-commerce Frontend Project', fs_link: 'https://www.youtube.com/watch?v=AN3t-Oly9L4', lc_task: 'Mix of Arrays + DP problems' },
+            { day: 111, phase: 4, fs_task: 'E-commerce Frontend Project', fs_link: 'https://www.youtube.com/watch?v=AN3t-Oly9L4', lc_task: 'Mix of Arrays + DP problems' },
+            { day: 112, phase: 4, fs_task: 'E-commerce Frontend Project', fs_link: 'https://www.youtube.com/watch?v=AN3t-Oly9L4', lc_task: 'Mix of Arrays + DP problems' },
+            { day: 113, phase: 4, fs_task: 'E-commerce Frontend Project', fs_link: 'https://www.youtube.com/watch?v=AN3t-Oly9L4', lc_task: 'Mix of Arrays + DP problems' },
+            { day: 114, phase: 4, fs_task: 'E-commerce Frontend Project', fs_link: 'https://www.youtube.com/watch?v=AN3t-Oly9L4', lc_task: 'Mix of Arrays + DP problems' },
+            { day: 115, phase: 4, fs_task: 'E-commerce Frontend Project', fs_link: 'https://www.youtube.com/watch?v=AN3t-Oly9L4', lc_task: 'Mix of Arrays + DP problems' },
+            // Phase 5
+            { day: 116, phase: 5, fs_task: 'Full Stack Integration', fs_link: 'https://www.baeldung.com/spring-boot-react-crud', lc_task: '3Sum', lc_link: 'https://leetcode.com/problems/3sum/', concept_text: 'Two Pointers after Sorting', concept_link: 'https://www.geeksforgeeks.org/find-a-triplet-that-sum-to-a-given-value/' },
+            { day: 117, phase: 5, fs_task: 'JWT Auth in Full Stack', fs_link: 'https://www.youtube.com/watch?v=jORiW8tAysY', lc_task: 'Longest Substring Without Repeating Characters', lc_link: 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', concept_text: 'Sliding Window', concept_link: 'https://www.geeksforgeeks.org/length-of-the-longest-substring-without-repeating-characters/' },
+            { day: 118, phase: 5, fs_task: 'File Upload/Download', fs_link: 'https://www.baeldung.com/spring-boot-file-upload', lc_task: 'Container With Most Water', lc_link: 'https://leetcode.com/problems/container-with-most-water/', concept_text: 'Two Pointers', concept_link: 'https://www.geeksforgeeks.org/container-with-most-water/' },
+            { day: 119, phase: 5, fs_task: 'Blog Project', fs_link: 'https://www.youtube.com/watch?v=Xcr68XXUPnI', lc_task: '1 Medium problem/day' },
+            { day: 120, phase: 5, fs_task: 'Blog Project', fs_link: 'https://www.youtube.com/watch?v=Xcr68XXUPnI', lc_task: '1 Medium problem/day' },
+            { day: 121, phase: 5, fs_task: 'Blog Project', fs_link: 'https://www.youtube.com/watch?v=Xcr68XXUPnI', lc_task: '1 Medium problem/day' },
+            { day: 122, phase: 5, fs_task: 'Blog Project', fs_link: 'https://www.youtube.com/watch?v=Xcr68XXUPnI', lc_task: '1 Medium problem/day' },
+            { day: 123, phase: 5, fs_task: 'Blog Project', fs_link: 'https://www.youtube.com/watch?v=Xcr68XXUPnI', lc_task: '1 Medium problem/day' },
+            { day: 124, phase: 5, fs_task: 'E-commerce Project', fs_link: 'https://www.youtube.com/watch?v=FcxjCPeicvU', lc_task: '1-2 problems/day' },
+            { day: 125, phase: 5, fs_task: 'E-commerce Project', fs_link: 'https://www.youtube.com/watch?v=FcxjCPeicvU', lc_task: '1-2 problems/day' },
+            { day: 126, phase: 5, fs_task: 'E-commerce Project', fs_link: 'https://www.youtube.com/watch?v=FcxjCPeicvU', lc_task: '1-2 problems/day' },
+            { day: 127, phase: 5, fs_task: 'E-commerce Project', fs_link: 'https://www.youtube.com/watch?v=FcxjCPeicvU', lc_task: '1-2 problems/day' },
+            { day: 128, phase: 5, fs_task: 'E-commerce Project', fs_link: 'https://www.youtube.com/watch?v=FcxjCPeicvU', lc_task: '1-2 problems/day' },
+            { day: 129, phase: 5, fs_task: 'Resume + GitHub Push', fs_link: 'https://www.freecodecamp.org/news/writing-a-good-resume-for-software-engineers/', lc_task: 'Revise LC Patterns' },
+            { day: 130, phase: 5, fs_task: 'Mock Interview Day', fs_link: 'https://www.pramp.com/', lc_task: '2 LC Medium + 1 Hard' }
+        ];
+
+        const STORAGE_KEY = 'fullStackRoadmapProgress';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const mainContainer = document.getElementById('roadmap-container');
+            if (!mainContainer) return;
+
+            const savedProgress = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+            
+            const totalTasks = roadmapData.reduce((count, day) => {
+                if (day.fs_task) count++;
+                if (day.lc_task) count++;
+                if (day.concept_text) count++;
+                return count;
+            }, 0);
+
+            const progressText = document.getElementById('progress-text');
+            const progressBar = document.getElementById('progress-bar');
+
+            const updateProgressDashboard = () => {
+                const completedTasks = Object.values(savedProgress).filter(isChecked => isChecked === true).length;
+                const percentage = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+
+                if (progressText && progressBar) {
+                    progressText.textContent = `Overall Progress: ${completedTasks} / ${totalTasks} tasks completed (${percentage.toFixed(1)}%)`;
+                    progressBar.style.width = `${percentage}%`;
+                    if (percentage >= 100) {
+                        progressBar.classList.add('bg-green-500');
+                        progressBar.classList.remove('bg-blue-600');
+                    } else {
+                        progressBar.classList.remove('bg-green-500');
+                        progressBar.classList.add('bg-blue-600');
+                    }
+                }
+            };
+
+            const createTaskItem = (day, type, task, link) => {
+                if (!task) return '';
+                const checkboxId = `day-${day}-${type}`;
+                const isChecked = savedProgress[checkboxId] || false;
+                const linkHtml = link && link !== '#'
+                    ? `<a href="${link}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">${task}</a>`
+                    : `<span>${task}</span>`;
+                return `
+                    <div class="task-item flex items-center">
+                        <input type="checkbox" id="${checkboxId}" class="mr-3 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" ${isChecked ? 'checked' : ''}>
+                        <label for="${checkboxId}" class="text-sm">${linkHtml}</label>
+                    </div>`;
+            };
+
+            const phaseTitles = {
+                1: 'Phase 1: Java & Core Concepts',
+                2: 'Phase 2: Databases & JDBC',
+                3: 'Phase 3: Spring Boot & Backend',
+                4: 'Phase 4: Frontend with React',
+                5: 'Phase 5: Full Stack Integration & Projects'
+            };
+
+            const daysByPhase = roadmapData.reduce((acc, day) => {
+                const phase = day.phase;
+                if (!acc[phase]) {
+                    acc[phase] = [];
+                }
+                acc[phase].push(day);
+                return acc;
+            }, {});
+
+            Object.keys(daysByPhase).sort((a,b) => a-b).forEach((phase, index) => {
+                const phaseSection = document.createElement('section');
+                phaseSection.className = 'phase-section bg-white dark:bg-gray-800 rounded-lg shadow-md';
+                // Open the first phase by default
+                if (index === 0) {
+                   phaseSection.classList.add('open');
+                }
+
+                const phaseHeader = document.createElement('div');
+                phaseHeader.className = 'phase-header flex justify-between items-center p-5 cursor-pointer border-b border-gray-200 dark:border-gray-700';
+                phaseHeader.innerHTML = `
+                    <h2 class="text-2xl font-bold text-gray-800 dark:text-gray-100">${phaseTitles[phase]}</h2>
+                     <svg class="arrow w-6 h-6 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                `;
+                
+                const phaseContent = document.createElement('div');
+                phaseContent.className = 'phase-content';
+
+                const gridContainer = document.createElement('div');
+                gridContainer.className = 'p-4 md:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6';
+
+                daysByPhase[phase].forEach(dayData => {
+                    const card = document.createElement('div');
+                    card.className = 'day-card bg-gray-50 dark:bg-gray-700 p-5 rounded-lg shadow-md flex flex-col space-y-4';
+                    card.innerHTML = `
+                        <div class="flex justify-between items-center">
+                            <h2 class="text-xl font-bold text-gray-800 dark:text-gray-100">Day ${dayData.day}</h2>
+                        </div>
+                        <div class="space-y-3 pt-2">
+                            <div>
+                                <h3 class="font-semibold mb-1 text-gray-700 dark:text-gray-300">💻 Full Stack</h3>
+                                ${createTaskItem(dayData.day, 'fs', dayData.fs_task, dayData.fs_link)}
+                            </div>
+                            <div>
+                                <h3 class="font-semibold mb-1 text-gray-700 dark:text-gray-300">🧠 LeetCode</h3>
+                                 ${createTaskItem(dayData.day, 'lc', dayData.lc_task, dayData.lc_link)}
+                            </div>
+                            ${dayData.concept_text ? `
+                            <div>
+                                <h3 class="font-semibold mb-1 text-gray-700 dark:text-gray-300">💡 Concept</h3>
+                                 ${createTaskItem(dayData.day, 'concept', dayData.concept_text, dayData.concept_link)}
+                            </div>` : ''}
+                        </div>`;
+                    gridContainer.appendChild(card);
+                });
+
+                phaseContent.appendChild(gridContainer);
+                phaseSection.appendChild(phaseHeader);
+                phaseSection.appendChild(phaseContent);
+                mainContainer.appendChild(phaseSection);
+                
+                phaseHeader.addEventListener('click', () => {
+                    phaseSection.classList.toggle('open');
+                });
+            });
+
+            updateProgressDashboard();
+
+            mainContainer.addEventListener('change', (event) => {
+                if (event.target.type === 'checkbox') {
+                    const id = event.target.id;
+                    const isChecked = event.target.checked;
+                    savedProgress[id] = isChecked;
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProgress));
+                    updateProgressDashboard();
+                }
+            });
+
+            const dayInput = document.getElementById('day-input');
+            const completeDayBtn = document.getElementById('complete-day-btn');
+
+            if (completeDayBtn && dayInput) {
+                completeDayBtn.addEventListener('click', () => {
+                    const day = parseInt(dayInput.value, 10);
+                    if (isNaN(day) || day < 1 || day > roadmapData.length) {
+                        dayInput.value = '';
+                        dayInput.placeholder = 'Invalid day!';
+                        dayInput.classList.add('border-red-500', 'focus:border-red-500', 'focus:ring-red-500');
+                        setTimeout(() => { 
+                            dayInput.placeholder = 'Enter Day #';
+                            dayInput.classList.remove('border-red-500', 'focus:border-red-500', 'focus:ring-red-500');
+                        }, 2000);
+                        return;
+                    }
+
+                    const checkboxes = document.querySelectorAll(`input[type="checkbox"][id^="day-${day}-"]`);
+                    checkboxes.forEach(checkbox => {
+                        if (!checkbox.checked) {
+                            checkbox.checked = true;
+                            savedProgress[checkbox.id] = true;
+                        }
+                    });
+
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProgress));
+                    dayInput.value = '';
+                    updateProgressDashboard();
+                });
+            }
+        });
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>

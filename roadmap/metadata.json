@@ -1,0 +1,5 @@
+{
+  "name": "130-Day Full Stack Roadmap Tracker",
+  "description": "An interactive progress tracker for a 130-day full-stack development learning plan. It dynamically generates the roadmap from a JavaScript data object and saves user progress using the browser's localStorage, ensuring that checked items persist across sessions.",
+  "requestFramePermissions": []
+}
